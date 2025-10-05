@@ -3,6 +3,7 @@ from google import genai
 import datetime
 import os
 from dotenv import load_dotenv
+from itinerary_pdf import generate_markdown_clean_pdf
 load_dotenv()
 
 api_key = os.getenv("GEMINI_API_KEY")
@@ -46,9 +47,45 @@ if(submit_button):
             """
 
 
-            response = client.models.generate_content(
-                model="gemini-2.5-flash",
-                contents=prompt
-            )
-            st.success('Your travel plan is ready!')
-            st.write(response.text)  
+        #     response = client.models.generate_content(
+        #         model="gemini-2.5-flash",
+        #         contents=prompt
+        #     )
+        #     st.success('Your travel plan is ready!')
+        #     st.write(response.text)  
+
+        #     pdf_buffer = generate_markdown_styled_pdf(destination, response.text)
+
+        # st.download_button(
+        #     label="📄 Download Styled Itinerary as PDF",
+        #     data=pdf_buffer,
+        #     file_name=f"{destination}_itinerary.pdf",
+        #     mime="application/pdf",
+        # )
+            try:
+                # Try generating response from Gemini
+                response = client.models.generate_content(
+                    model="gemini-2.5-flash",
+                    contents=prompt
+                )
+
+                if not response or not hasattr(response, "text") or not response.text.strip():
+                    st.error("⚠️ Unable to generate itinerary. Please try again after some time.")
+                else:
+                    st.success('Your travel plan is ready!')
+                    st.write(response.text)
+
+                    # Generate styled PDF
+                    pdf_buffer = generate_markdown_clean_pdf(destination, response.text)
+
+                    # Download button
+                    st.download_button(
+                        label="📄 Download Itinerary as PDF",
+                        data=pdf_buffer,
+                        file_name=f"{destination}_itinerary.pdf",
+                        mime="application/pdf",
+                    )
+
+            except Exception as e:
+                st.error("⚠️ Something went wrong while generating your itinerary. Please try again after some time.")
+
